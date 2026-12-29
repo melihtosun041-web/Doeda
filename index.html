@@ -45,7 +45,7 @@ body.out nav,body.out main>section{display:none}
 <main>
 <div id="login"><h2>Giriş yap</h2><input id="lMail" type="email" placeholder="E-posta" autocomplete="email"><input id="lPass" type="password" placeholder="Şifre (en az 6 karakter)" autocomplete="current-password"><input id="lNick" placeholder="Takma ad (sadece kayıt olurken)" maxlength="30"><button id="lIn">Giriş yap</button> <button id="lUp">Kayıt ol</button> <button id="lReset">Şifremi unuttum</button><h2>Yönetici girişi</h2><input id="aPass" type="password" placeholder="Şifre"><input id="aCode" type="password" placeholder="Güvenlik kodu"><button id="aIn">Yönetici olarak gir</button></div>
 <p id="status"><small>Bağlanıyor…</small></p>
-<section id="ana"><div id="next"></div><h2>Son haberler</h2><div id="news"></div><div class="quick"><button data-go="kadro">İlk 11</button><button data-go="basvuru">Takıma başvur</button></div></section>
+<section id="ana"><div id="next"></div><h2>Son haberler</h2><div id="news"></div><div class="quick"><button data-go="kadro">İlk 11</button><button data-go="basvuru">Takıma başvur</button></div><div id="homeAdmin"><h2>Yönetim</h2><input id="hPass" type="password" placeholder="Şifre"><input id="hCode" type="password" placeholder="Güvenlik kodu"><button id="hIn">Yönetime gir</button></div></section>
 <section id="maclar" hidden><h2>Maç merkezi</h2><div id="matches"></div></section>
 <section id="kadro" hidden><p class="row" id="formText"></p><div class="pitch" id="pitch"></div><h2>Yedekler</h2><div class="row" id="subsView">Yedek girilmedi.</div></section>
 <section id="puan" hidden><h2>Puan durumu</h2><div class="row wrap" id="table">Puan durumu henüz girilmedi.</div><h2>Gol krallığı</h2><div class="row wrap" id="scorers">Henüz gol girilmedi.</div></section>
@@ -115,6 +115,7 @@ const tryAuth=async fn=>{try{await fn()}catch(e){say(errors[e.code]||'İşlem ya
 const creds=()=>[$('lMail').value.trim(),$('lPass').value];
 let signing=false;
 $('aIn').onclick=()=>tryAuth(()=>auth.signInWithEmailAndPassword('admin@doedaspor.app',$('aPass').value+$('aCode').value));
+$('hIn').onclick=()=>tryAuth(async()=>{await auth.signInWithEmailAndPassword('admin@doedaspor.app',$('hPass').value+$('hCode').value);location.reload()});
 $('lIn').onclick=()=>tryAuth(()=>auth.signInWithEmailAndPassword(...creds()));
 $('lUp').onclick=()=>{const nick=$('lNick').value.trim();if(!nick)return say('Takma ad yaz.');tryAuth(async()=>{signing=true;try{const r=await auth.createUserWithEmailAndPassword(...creds());await r.user.updateProfile({displayName:nick});start(r.user)}finally{signing=false}})};
 $('lReset').onclick=()=>tryAuth(async()=>{await auth.sendPasswordResetEmail($('lMail').value.trim());say('Kayıtlıysa sıfırlama e-postası gönderildi.')});
@@ -122,7 +123,7 @@ $('out').onclick=async()=>{await auth.signOut();location.reload()};
 auth.onAuthStateChanged(u=>{if(u&&!signing)start(u)});
 async function start(u){if(db)return;db=firebase.firestore();uid=u.uid;$('nick').value=u.displayName||(u.email==='admin@doedaspor.app'?'Yönetici':'Oyuncu');document.body.classList.remove('out');$('login').hidden=true;$('out').hidden=false;$('status').textContent='';
 try{await db.doc('admin/check').get();admin=true}catch(e){admin=false}
-$('b-admin').hidden=!admin;
+$('b-admin').hidden=!admin;$('homeAdmin').hidden=admin;
 const fail=()=>say('Veriler yüklenemedi. Firestore kurallarını kontrol et.');
 db.doc('team/main').onSnapshot(s=>{if(s.exists){team=s.data();pitch();if(!dirty)fill()}},fail);
 db.collection('matches').onSnapshot(q=>{matches=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));drawMatches()},fail);
